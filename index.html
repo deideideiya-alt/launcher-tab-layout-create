@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>海外综合Launcher - Tab布局新建</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f0f2f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      font-size: 14px; color: #333;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: #001529; height: 48px; display: flex; align-items: center;
+      padding: 0 20px; color: #fff; position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    }
+    .topbar-brand { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .topbar-brand svg { width: 22px; height: 22px; fill: #fff; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .topbar-icon { cursor: pointer; opacity: 0.85; font-size: 16px; }
+    .topbar-icon:hover { opacity: 1; }
+    .user-name { font-size: 13px; }
+
+    /* Layout */
+    .page-wrapper { display: flex; padding-top: 48px; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 200px; background: #001529; color: rgba(255,255,255,0.65); flex-shrink: 0;
+      overflow-y: auto; position: fixed; top: 48px; bottom: 0; left: 0; z-index: 50;
+    }
+    .sidebar-group { border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .sidebar-item {
+      padding: 10px 20px; cursor: pointer; font-size: 13px; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sidebar-item:hover { color: #fff; background: rgba(255,255,255,0.04); }
+    .sidebar-item.active { color: #fff; background: #1677ff; }
+    .sidebar-arrow { font-size: 11px; transform: rotate(90deg); transition: transform 0.2s; }
+    .sidebar-item.expanded > .sidebar-arrow { transform: rotate(0); }
+    .sidebar-sub-item {
+      padding: 8px 20px 8px 36px; font-size: 12.5px; cursor: pointer;
+      transition: all 0.2s; color: rgba(255,255,255,0.55);
+    }
+    .sidebar-sub-item:hover { color: #fff; }
+    .sidebar-sub-item.active { color: #fff; background: rgba(22,119,255,0.25); }
+
+    /* Main Content */
+    .main-content { flex: 1; margin-left: 200px; padding: 24px 32px; }
+
+    /* Card */
+    .card {
+      background: #fff; border-radius: 8px;
+      padding: 28px 32px;
+    }
+    .card-title { font-size: 18px; font-weight: 600; color: #111; margin-bottom: 24px; }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px 32px;
+      display: none;
+    }
+    .form-grid.active { display: grid; }
+    .form-item { display: flex; flex-direction: column; gap: 8px; }
+    .form-label {
+      font-size: 13px; color: #333; font-weight: 500; line-height: 1;
+    }
+    .form-label .required { color: #ff4d4f; margin-right: 4px; }
+    .form-label .hint {
+      font-size: 12px; color: #999; font-weight: 400; margin-left: 4px;
+    }
+    .input, .select {
+      width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px;
+      font-size: 13px; color: #333; background: #fff; transition: all 0.2s;
+      height: 34px; font-family: inherit;
+    }
+    .input:focus, .select:focus { border-color: #1677ff; outline: none; box-shadow: 0 0 0 2px rgba(22,119,255,0.1); }
+    .input::placeholder, .select option:first-child { color: #bfbfbf; }
+    .radio-group { display: flex; align-items: center; gap: 16px; height: 34px; }
+    .radio-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: #333; }
+    .radio-item input { cursor: pointer; width: 14px; height: 14px; }
+
+    /* Layout info */
+    .layout-section { margin-top: 32px; }
+    .layout-title { font-size: 15px; font-weight: 600; color: #111; margin-bottom: 16px; }
+    .layout-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .layout-label { font-size: 13px; color: #333; white-space: nowrap; }
+    .size-btn {
+      padding: 5px 14px; border: 1px solid #d9d9d9; border-radius: 4px;
+      background: #fff; font-size: 13px; color: #333; cursor: pointer; transition: all 0.2s;
+    }
+    .size-btn:hover { border-color: #1677ff; color: #1677ff; }
+    .size-input {
+      width: 80px; padding: 5px 10px; border: 1px solid #d9d9d9; border-radius: 4px;
+      font-size: 13px; height: 30px;
+    }
+    .size-input:focus { border-color: #1677ff; outline: none; }
+    .btn-add {
+      padding: 5px 16px; border: none; border-radius: 4px;
+      background: #1677ff; color: #fff; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-add:hover { background: #4096ff; }
+    .preview-area {
+      background: #0d1117; border-radius: 4px; height: 320px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.25); font-size: 13px;
+    }
+
+    /* Footer actions */
+    .form-footer {
+      margin-top: 28px; padding-top: 20px; border-top: 1px solid #f0f0f0;
+      display: flex; justify-content: flex-end; gap: 12px;
+    }
+    .btn {
+      padding: 7px 20px; border-radius: 4px; border: 1px solid #d9d9d9;
+      background: #fff; color: #333; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn:hover { border-color: #1677ff; color: #1677ff; }
+    .btn-primary {
+      background: #1677ff; border-color: #1677ff; color: #fff;
+    }
+    .btn-primary:hover { background: #4096ff; border-color: #4096ff; color: #fff; }
+
+    /* New field highlight */
+    .form-item.new-field .form-label { color: #1677ff; }
+    .form-item.new-field .select { border-color: #1677ff; }
+
+    /* Helper text */
+    .helper-text {
+      font-size: 12px; color: #999; margin-top: -4px; margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+      海外综合 Launcher
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-icon">&#128276;</span>
+      <span class="topbar-icon">&#127968;</span>
+      <span class="user-name">郭挚利</span>
+    </div>
+  </div>
+
+  <div class="page-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>应用部署</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item expanded">
+          <span>布局管理</span>
+          <span class="sidebar-arrow">&#9654;</span>
+        </div>
+        <div>
+          <div class="sidebar-sub-item active">Tab布局</div>
+          <div class="sidebar-sub-item">栏目布局</div>
+          <div class="sidebar-sub-item">专题布局</div>
+        </div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>内容填充</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>TC投放计划</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>营销管理</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>分区域投放</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>预览</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>资源管理</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>系统管理</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>Live TV投放计划</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>Web配置管理</span></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-item"><span>自动播策略</span></div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="card">
+        <div class="card-title">Tab布局新建</div>
+
+        <!-- Block type selector (shared) -->
+        <div class="form-grid active" id="blockTypeRow" style="margin-bottom: 24px;">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>Tab名称</label>
+            <input type="text" class="input" placeholder="请输入">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>Block类型</label>
+            <div class="radio-group">
+              <label class="radio-item"><input type="radio" name="blockType" value="grid" checked> 栅格</label>
+              <label class="radio-item"><input type="radio" name="blockType" value="lane"> 泳道</label>
+              <label class="radio-item"><input type="radio" name="blockType" value="epg"> EPG直播</label>
+              <label class="radio-item"><input type="radio" name="blockType" value="watchnow"> WatchNow(上焦扩大)</label>
+            </div>
+          </div>
+
+          <div class="form-item new-field">
+            <label class="form-label"><span class="required">*</span>tab属性<span class="hint">必填，默认普通tab</span></label>
+            <select class="select" id="tabAttr">
+              <option value="normal" selected>普通tab</option>
+              <option value="youku">优酷tab</option>
+              <option value="plex">Plextab</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 栅格 / EPG / WatchNow 状态 -->
+        <div class="form-grid active" id="gridForm">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>标题展示类型</label>
+            <select class="select">
+              <option value="">请选择</option>
+              <option value="type1">标题展示类型 A</option>
+              <option value="type2">标题展示类型 B</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>是否上焦自动播</label>
+            <select class="select">
+              <option value="">请选择</option>
+              <option value="yes">是</option>
+              <option value="no">否</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>画布高</label>
+            <input type="text" class="input" value="8">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>画布宽</label>
+            <input type="text" class="input" value="12">
+          </div>
+        </div>
+
+        <!-- 泳道 状态 -->
+        <div class="form-grid" id="laneForm">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>泳道类型</label>
+            <select class="select">
+              <option value="">请选择</option>
+              <option value="lane1">泳道类型 A</option>
+              <option value="lane2">泳道类型 B</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>标题展示类型</label>
+            <select class="select">
+              <option value="">请选择</option>
+              <option value="type1">标题展示类型 A</option>
+              <option value="type2">标题展示类型 B</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>泳道block数量</label>
+            <input type="text" class="input" placeholder="请输入">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>是否上焦自动播</label>
+            <select class="select">
+              <option value="">请选择</option>
+              <option value="yes">是</option>
+              <option value="no">否</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>画布高</label>
+            <input type="text" class="input" value="5">
+          </div>
+
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>画布宽</label>
+            <input type="text" class="input" value="8">
+          </div>
+        </div>
+
+        <div class="layout-section">
+          <div class="layout-title">布局信息</div>
+          <div class="layout-bar">
+            <span class="layout-label">自定义尺寸：</span>
+            <input type="text" class="size-input" placeholder="宽">
+            <input type="text" class="size-input" placeholder="高">
+            <button class="btn-add">添 加</button>
+          </div>
+          <div class="layout-bar">
+            <span class="layout-label">添加推荐位：</span>
+            <button class="size-btn">16 * 9</button>
+            <button class="size-btn">2 * 3</button>
+            <button class="size-btn">1 * 1</button>
+          </div>
+          <div class="preview-area">
+            布局预览区域
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button class="btn">取 消</button>
+          <button class="btn btn-primary">确 认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function updateFormByBlockType(type) {
+      var gridForm = document.getElementById('gridForm');
+      var laneForm = document.getElementById('laneForm');
+
+      if (type === 'lane') {
+        gridForm.classList.remove('active');
+        laneForm.classList.add('active');
+      } else {
+        laneForm.classList.remove('active');
+        gridForm.classList.add('active');
+      }
+    }
+
+    document.querySelectorAll('input[name="blockType"]').forEach(function(radio) {
+      radio.addEventListener('change', function() {
+        updateFormByBlockType(this.value);
+      });
+    });
+
+    // tab属性：未选择时按普通tab处理
+    document.getElementById('tabAttr').addEventListener('change', function(e) {
+      if (!e.target.value) {
+        e.target.value = 'normal';
+      }
+    });
+
+    // 初始化
+    updateFormByBlockType('grid');
+  </script>
+</body>
+</html>
